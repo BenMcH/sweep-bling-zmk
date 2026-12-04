@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home row mod sample</title>
+<style>
+body{font:18px system-ui;max-width:850px;margin:40px auto;padding:0 20px;background:#f5f5f2;color:#202820}textarea,select,button{font:inherit;padding:10px}textarea{box-sizing:border-box;width:100%;min-height:150px}button{margin:12px 6px 12px 0}pre{white-space:pre-wrap;background:#e5e9e2;padding:16px;max-height:220px;overflow:auto}label{display:block;margin:16px 0}#status{font-weight:600}
+</style>
+<h1>Home row mod sample</h1>
+<p>This page records only while the sample box has focus and recording is active. Nothing is uploaded or saved automatically. Export the JSON to share it. These are events received by your browser, after ZMK has processed them, not physical switch timings.</p>
+<label>Connection <select id="connection"><option>Bluetooth</option><option>USB</option></select></label>
+<label>Trial <select id="trial">
+<option value="guided">Guided typing test: capitals during normal typing</option>
+<option value="normal">Normal typing: type the sentence below at your usual speed.</option>
+<option value="paused">Paused Shift: pause, hold F, tap and release H, then release F. Repeat 10 times.</option>
+<option value="fast">Fast Shift: tap E then immediately hold F, tap and release H, then release F. Repeat 10 times.</option>
+<option value="roll">Release order: pause, press F, press H, release F, release H. Repeat 10 times.</option>
+<option value="repeat">Repeat key: pause, tap F, immediately hold F, tap and release H, then release F. Repeat 10 times.</option>
+</select></label>
+<p id="prompt"></p>
+<div id="guided">
+<p>Type the passage exactly at your normal speed. Use J for capitals on the left hand, such as A and B, and F for capitals on the right hand, such as I and M. Leave mistakes in place so we can inspect them. Stop when finished, then choose the next passage.</p>
+<label>Passage <select id="passage"></select></label>
+</div>
+<p>Text to type:</p>
+<pre id="target" aria-label="Text to type"></pre>
+<p id="result" role="status"></p>
+<button id="start">Start fresh trial</button><button id="stop">Stop</button><button id="export">Export all trials</button>
+<p id="status" role="status">Not recording</p>
+<textarea id="sample" aria-label="Typing sample" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Start a trial, then type here."></textarea>
+<label>Notes: intended result, mistakes you noticed, or which modifier failed
+<textarea id="notes" style="min-height:70px"></textarea></label>
+<pre id="log" aria-label="Recent events"></pre>
+<p>F is your left Shift and J is your right Shift. Use F with right-hand letters and J with left-hand letters. In the left Shift chord trials, a successful chord produces H without an extra f. Browser and operating-system shortcuts can intercept Command/Alt combinations, so start with Shift.</p>
+<script>
+const $ = id => document.getElementById(id);
+const trials = [];
+const passages = [
+ {name:'1. Right Shift: A after a space', text:'I saw A cat and A dog. We need A plan and A map. It was A good day. I want A cup and A book.'},
+ {name:'2. Left Shift: I and names', text:'Today I am Ben McHone. When I type fast I still want capitals. Then I met Mary. Now I know Mike.'},
+ {name:'3. Both hands: mixed capitals', text:'We met Alice and Ben on Monday. Then I asked Amy to help Mark. It is A small task. I am Ben McHone.'},
+ {name:'4. Ordinary typing: check for accidental modifiers', text:'a sad lad asks a funny judge for a glass of milk. just keep typing and let the words flow. all of this should stay lowercase.'}
+];
+for(const [i,p] of passages.entries()){
+ const option=document.createElement('option');option.value=i;option.textContent=p.name;$('passage').appendChild(option);
+}
+let active = null, recording = false, origin = 0;
+const prompts = {
+ guided: 'Copy one passage per trial. Start with passage 1, then work through the list.',
+ normal: 'Type: I am running into issues with my home row mods. When I type fast, I miss Shift. The quick brown fox jumps over the lazy dog.',
+ paused: 'Expected output: H ten times. Leave a clear pause before each chord.',
+ fast: 'Expected output: eH ten times. Keep the E-to-F transition fast.',
+ roll: 'Intended output: H ten times. This deliberately tests releasing Shift before the target letter.',
+ repeat: 'Intended output: fH ten times. This deliberately tests tapping F then immediately using F as Shift.'
+};
+function expected(){
+ const targets={normal:'I am running into issues with my home row mods. When I type fast, I miss Shift. The quick brown fox jumps over the lazy dog.',paused:'H'.repeat(10),fast:'eH'.repeat(10),roll:'H'.repeat(10),repeat:'fH'.repeat(10)};
+ return $('trial').value==='guided' ? passages[Number($('passage').value)].text : targets[$('trial').value];
+}
+function prompt(){
+ $('prompt').textContent=prompts[$('trial').value];
+ $('guided').hidden=$('trial').value!=='guided';
+ $('target').textContent=expected();
+}
+function compare(target,text){
+ let first=0;while(first<target.length && first<text.length && target[first]===text[first])first++;
+ return {exactMatch:target===text,firstDifference:target===text?null:first,expectedLength:target.length,actualLength:text.length};
+}
+function result(){
+ if(!active)return;
+ const r=compare(active.expected,active.text);active.comparison=r;
+ $('result').textContent=r.exactMatch?'Exact match. Stop and export, or start another passage.':
+ 'First difference at character '+(r.firstDifference+1)+'. Expected '+JSON.stringify(active.expected.slice(r.firstDifference,r.firstDifference+24))+', received '+JSON.stringify(active.text.slice(r.firstDifference,r.firstDifference+24))+'. Continue typing if you are not finished.';
+}
+function sync(){if(active){active.text=$('sample').value;active.notes=$('notes').value;result();}}
+function stop(){sync();recording=false;$('status').textContent='Stopped. '+(active ? active.events.length : 0)+' events in this trial.';}
+$('trial').onchange = () => {stop();prompt();};
+$('passage').onchange = () => {stop();prompt();};
+$('start').onclick = () => {
+ stop(); origin=performance.now();
+ active={expected:expected(),passage:$('trial').value==='guided'?passages[Number($('passage').value)].name:null,trial:$('trial').value,connection:$('connection').value,started:new Date().toISOString(),userAgent:navigator.userAgent,events:[],text:'',notes:''};
+ trials.push(active);$('sample').value='';$('notes').value='';$('log').textContent='';$('result').textContent='Type the passage above. Leave mistakes in place.';recording=true;$('status').textContent='Recording in the sample box';$('sample').focus();
+};
+$('stop').onclick=stop;
+for(const type of ['keydown','keyup','beforeinput','input','compositionstart','compositionend','blur']){
+ $('sample').addEventListener(type,e=>{
+  if(!recording)return;
+  const row={t:Math.round((performance.now()-origin)*100)/100,type};
+  if(type==='keydown'||type==='keyup')Object.assign(row,{key:e.key,code:e.code,shift:e.shiftKey,ctrl:e.ctrlKey,alt:e.altKey,meta:e.metaKey,repeat:e.repeat,composing:e.isComposing});
+  if(type==='beforeinput'||type==='input')Object.assign(row,{inputType:e.inputType,data:e.data});
+  active.events.push(row);sync();
+  $('log').textContent=active.events.slice(-14).map(r=>JSON.stringify(r)).join('\n');
+  $('status').textContent='Recording: '+active.events.length+' events';
+  if(type==='blur')stop();
+ });
+}
+$('notes').oninput=sync;
+$('export').onclick=()=>{
+ stop();const blob=new Blob([JSON.stringify({format:2,scope:'Browser events after firmware processing; timestamps are host receipt times.',trials},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='home-row-mod-sample.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+prompt();
+</script>
+</html>
