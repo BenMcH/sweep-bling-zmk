@@ -19,7 +19,7 @@ body{font:18px system-ui;max-width:850px;margin:40px auto;padding:0 20px;backgro
 </select></label>
 <p id="prompt"></p>
 <div id="guided">
-<p>Type the passage exactly at your normal speed. Use J for capitals on the left hand, such as A and B, and F for capitals on the right hand, such as I and M. Leave mistakes in place so we can inspect them. Stop when finished, then choose the next passage.</p>
+<p>Type the passage exactly at your normal speed. Use whichever Shift feels natural. The experimental firmware allows F or J with letters on either hand. Leave mistakes in place so we can inspect them. Stop when finished, then choose the next passage.</p>
 <label>Passage <select id="passage"></select></label>
 </div>
 <p>Text to type:</p>
@@ -31,13 +31,13 @@ body{font:18px system-ui;max-width:850px;margin:40px auto;padding:0 20px;backgro
 <label>Notes: intended result, mistakes you noticed, or which modifier failed
 <textarea id="notes" style="min-height:70px"></textarea></label>
 <pre id="log" aria-label="Recent events"></pre>
-<p>F is your left Shift and J is your right Shift. Use F with right-hand letters and J with left-hand letters. In the left Shift chord trials, a successful chord produces H without an extra f. Browser and operating-system shortcuts can intercept Command/Alt combinations, so start with Shift.</p>
+<p>F is your left Shift and J is your right Shift. With the experimental firmware, either Shift can modify either hand. In the left Shift chord trials, a successful chord produces H without an extra f. Browser and operating-system shortcuts can intercept Command/Alt combinations, so start with Shift.</p>
 <script>
 const $ = id => document.getElementById(id);
 const trials = [];
 const passages = [
- {name:'1. Right Shift: A after a space', text:'I saw A cat and A dog. We need A plan and A map. It was A good day. I want A cup and A book.'},
- {name:'2. Left Shift: I and names', text:'Today I am Ben McHone. When I type fast I still want capitals. Then I met Mary. Now I know Mike.'},
+ {name:'1. Capital A after a space', text:'I saw A cat and A dog. We need A plan and A map. It was A good day. I want A cup and A book.'},
+ {name:'2. Capital I and names', text:'Today I am Ben McHone. When I type fast I still want capitals. Then I met Mary. Now I know Mike.'},
  {name:'3. Both hands: mixed capitals', text:'We met Alice and Ben on Monday. Then I asked Amy to help Mark. It is A small task. I am Ben McHone.'},
  {name:'4. Ordinary typing: check for accidental modifiers', text:'a sad lad asks a funny judge for a glass of milk. just keep typing and let the words flow. all of this should stay lowercase.'}
 ];
