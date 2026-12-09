@@ -15,12 +15,12 @@
 
 / {
     behaviors {
-        // Shift resolves on the next key press with either hand.
+        // Shift resolves when another key is pressed and released while held.
         // Disable typing and repeat guards so they cannot force F/J taps.
         hms: shift_hold_tap {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
-            flavor = "hold-preferred";
+            flavor = "balanced";
             tapping-term-ms = <280>;
             quick-tap-ms = <(-1)>;
             require-prior-idle-ms = <(-1)>;
